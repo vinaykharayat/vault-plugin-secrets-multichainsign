@@ -1,0 +1,27 @@
+# Go build output
+openbao-plugin-secrets-multichainsign
+openbao-plugin-secrets-multichainsign-*
+openbao-plugin-secrets-ethsign
+openbao-plugin-secrets-ethsign-*
+*.exe
+
+# Go tooling
+/vendor/
+*.test
+*.out
+coverage.txt
+coverage.html
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local env
+.env
+*.local
