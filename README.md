@@ -49,7 +49,7 @@ docker run \
 ### 3. Copy the binary to the plugin directory
 
 ```bash
-cp openbao-plugin-secrets-multichainsign /etc/openbao/plugins/
+cp openbao-plugin-secrets-multichainsign ./plugins/
 ```
 
 Make sure `plugin_directory` is set in your OpenBao server configuration:
@@ -144,22 +144,6 @@ bao delete signer/hd/seed
 ```json
 { "created": true, "seed_bytes": 64 }
 ```
-### Create app role
-bao auth enable approle
-bao policy write wallet-sweeper ./openbao/policy.hcl
-bao write auth/approle/role/wallet-sweeper token_policies=wallet-sweeper token_ttl=1h token_max_ttl=24h
-
-//Get role_id
-bao read auth/approle/role/wallet-sweeper/role-id
-
-//Get secret_id
-bao write -f auth/approle/role/wallet-sweeper/secret-id
-
-### Create hot and funding wallet (inside sweeper)
-bun run scripts/provision-wallet.js set    --type hot|funding --chain evm|btc|tron|sol [--private-key <hex>] [--force]
-bun run scripts/provision-wallet.js show   --type hot|funding --chain evm|btc|tron|sol
-bun run scripts/provision-wallet.js list   [--type hot|funding]
-bun run scripts/provision-wallet.js remove --type hot|funding --chain evm|btc|tron|sol [--remove-plugin]
 
 ### Read an xpub (bitcoin / ethereum / tron)
 
@@ -427,4 +411,4 @@ path "signer/hd/+/sign" {
 
 ## License
 
-Apache License 2.0 (same as the original `vault-plugin-secrets-ethsign`).
+Apache License 2.0
