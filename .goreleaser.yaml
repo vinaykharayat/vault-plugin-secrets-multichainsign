@@ -1,0 +1,66 @@
+version: 2
+
+project_name: openbao-plugin-secrets-multichainsign
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: multichainsign
+    main: ./cmd/multichainsign
+    binary: "{{ .ProjectName }}"
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+
+# Ship raw binaries (not tarballs) — OpenBao plugin registration needs the
+# binary's own sha256, so plain binaries + SHA256SUMS is the most convenient
+# layout for operators.
+archives:
+  - formats: [binary]
+    name_template: "{{ .ProjectName }}-v{{ .Version }}-{{ .Os }}-{{ .Arch }}"
+
+checksum:
+  name_template: "SHA256SUMS"
+  algorithm: sha256
+
+changelog:
+  use: github
+  sort: asc
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\(.+\))??!?:.+$'
+      order: 0
+    - title: Bug fixes
+      regexp: '^.*?fix(\(.+\))??!?:.+$'
+      order: 1
+    - title: Other changes
+      order: 999
+  filters:
+    exclude:
+      - "^docs"
+      - "^chore"
+      - "^test"
+      - "^ci"
+
+release:
+  footer: |
+    ---
+    Verify downloads against `SHA256SUMS`. Register the plugin in OpenBao with:
+    ```bash
+    bao plugin register -sha256=$(sha256sum <binary> | cut -d' ' -f1) secret multichainsign
+    ```

@@ -5,6 +5,9 @@ openbao-plugin-secrets-ethsign
 openbao-plugin-secrets-ethsign-*
 *.exe
 
+# GoReleaser output
+/dist/
+
 # Go tooling
 /vendor/
 *.test
