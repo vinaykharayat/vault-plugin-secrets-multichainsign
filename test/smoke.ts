@@ -190,7 +190,7 @@ async function run(name: string, fn: () => Promise<void>): Promise<void> {
 
 console.log(`multichainsign smoke test — ${ADDR}  mount=${MOUNT}\n`);
 
-await run("ethereum: import → read → list → sign (EIP-155) → export → delete", async () => {
+await run("ethereum: import → read → list → sign (EIP-155) → export rejected → delete", async () => {
   const imported = await call("POST", `${MOUNT}/accounts/ethereum`, {
     privateKey: "ec85999367d32fbbe02dd600a2a44550b95274cc67d14375a9f0bce233f13ad2",
   });
@@ -218,15 +218,19 @@ await run("ethereum: import → read → list → sign (EIP-155) → export → 
   if (signed.data.encoding !== "hex") throw new Error(`expected encoding=hex, got ${signed.data.encoding}`);
   if (!String(signed.data.transaction_hash).startsWith("0x")) throw new Error("transaction_hash is not 0x-hex");
 
-  const exported = await call("GET", `${MOUNT}/export/accounts/ethereum/${addr}`);
-  if (exported.data.privateKey !== "ec85999367d32fbbe02dd600a2a44550b95274cc67d14375a9f0bce233f13ad2") {
-    throw new Error("exported privateKey mismatch");
+  // Private keys must never leave the plugin — the export path was removed.
+  let exportRejected = false;
+  try {
+    await call("GET", `${MOUNT}/export/accounts/ethereum/${addr}`);
+  } catch {
+    exportRejected = true;
   }
+  if (!exportRejected) throw new Error("export path unexpectedly succeeded — private key was exposed");
 
   await call("DELETE", `${MOUNT}/accounts/ethereum/${addr}`);
 });
 
-await run("bitcoin: create testnet P2WPKH → sign UTXO spend → export → delete", async () => {
+await run("bitcoin: create testnet P2WPKH → sign UTXO spend → delete", async () => {
   const created = await call("POST", `${MOUNT}/accounts/bitcoin`, {
     network: "testnet",
     addressType: "p2wpkh",
@@ -257,11 +261,6 @@ await run("bitcoin: create testnet P2WPKH → sign UTXO spend → export → del
   if (!/^[0-9a-f]{200,}$/.test(signed.data.signed_transaction)) {
     throw new Error(`signed_transaction doesn't look like hex: ${signed.data.signed_transaction.slice(0, 40)}…`);
   }
-
-  const exported = await call("GET", `${MOUNT}/export/accounts/bitcoin/${addr}`);
-  if ((exported.data.privateKey as string).length !== 64) throw new Error("exported privateKey is not 64 hex chars");
-  if (exported.data.extras?.network !== "testnet") throw new Error("extras.network not testnet");
-  if (exported.data.extras?.addressType !== "p2wpkh") throw new Error("extras.addressType not p2wpkh");
 
   await call("DELETE", `${MOUNT}/accounts/bitcoin/${addr}`);
 });

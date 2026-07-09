@@ -44,7 +44,6 @@ func Backend() *backend {
 			b.pathListAccounts(),
 			b.pathAccounts(),
 			b.pathSign(),
-			b.pathExport(),
 			b.pathHDSeed(),
 			b.pathHDXpub(),
 			b.pathHDSolanaPubkeys(),
@@ -77,8 +76,9 @@ Ethereum, Bitcoin, Solana, and Tron.
 Accounts are stored per-chain under accounts/{chain}/{address}, encrypted via
 OpenBao's seal wrapping. The plugin supports generating new keypairs on the
 appropriate curve (secp256k1 for ETH/BTC/TRX, ed25519 for SOL), importing
-existing keys, listing and reading accounts, exporting private keys, and
-producing broadcast-ready signed transactions.
+existing keys, listing and reading accounts, and producing broadcast-ready
+signed transactions. Private keys never leave the plugin: like an HSM, there
+is no endpoint that returns key material.
 
 A parallel HD derivation subtree under hd/ derives keys from a single
 seal-wrapped master seed at caller-supplied BIP-32 paths (SLIP-0010 for

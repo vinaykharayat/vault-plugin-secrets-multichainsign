@@ -71,7 +71,7 @@ func newStorageMock() StorageMock {
 }
 
 // TestEthereumFlow exercises the full Ethereum path: create, list, read, sign (Homestead + EIP-155),
-// import, export, delete. Mirrors the behavior previously tested on the flat accounts/ path.
+// import, delete. Mirrors the behavior previously tested on the flat accounts/ path.
 func TestEthereumFlow(t *testing.T) {
 	assert := assert.New(t)
 	b, _ := getBackend(t)
@@ -208,16 +208,6 @@ func TestEthereumFlow(t *testing.T) {
 	}
 	assert.Equal("0xd5bcc62d9b1087a5cfec116c24d6187dd40fdf8a", res.Data["address"])
 
-	// export
-	req = logical.TestRequest(t, logical.ReadOperation, "export/accounts/ethereum/0xd5bcc62d9b1087a5cfec116c24d6187dd40fdf8a")
-	req.Storage = storage
-	res, err = b.HandleRequest(context.Background(), req)
-	if err != nil {
-		t.Fatalf("err: %v", err)
-	}
-	assert.Equal("ec85999367d32fbbe02dd600a2a44550b95274cc67d14375a9f0bce233f13ad2", res.Data["privateKey"])
-	assert.Equal("ethereum", res.Data["chain"])
-
 	// dedup: listing should have exactly 1 account
 	req = logical.TestRequest(t, logical.ListOperation, "accounts/ethereum")
 	req.Storage = storage
@@ -225,7 +215,7 @@ func TestEthereumFlow(t *testing.T) {
 	assert.Equal(1, len(resp.Data["keys"].([]string)))
 }
 
-// TestBitcoinFlow exercises create + read + export on the Bitcoin path across networks
+// TestBitcoinFlow exercises create + read on the Bitcoin path across networks
 // and address types. Full transaction signing is exercised in chains/chains_test.go
 // where signatures can be verified against the prev output script locally.
 func TestBitcoinFlow(t *testing.T) {
@@ -263,17 +253,6 @@ func TestBitcoinFlow(t *testing.T) {
 	}
 	addr2 := res.Data["address"].(string)
 	assert.True(strings.HasPrefix(addr2, "1"), "expected mainnet P2PKH address, got %s", addr2)
-
-	// export the mainnet account — verify private key round-trips via hex and chain is tagged
-	req = logical.TestRequest(t, logical.ReadOperation, "export/accounts/bitcoin/"+addr2)
-	req.Storage = storage
-	res, err = b.HandleRequest(context.Background(), req)
-	if err != nil {
-		t.Fatalf("err: %v", err)
-	}
-	pk := res.Data["privateKey"].(string)
-	assert.Equal(64, len(pk), "private key should be 64 hex chars")
-	assert.Equal("bitcoin", res.Data["chain"])
 }
 
 // TestSolanaCreate verifies create + address format.
@@ -364,16 +343,15 @@ func TestReadAccountStorageFailure(t *testing.T) {
 	assert.Equal("Bang for Get!", err.Error())
 }
 
-// TestExportAccountMissing verifies nonexistent account returns "Account does not exist".
-func TestExportAccountMissing(t *testing.T) {
-	assert := assert.New(t)
+// TestExportPathRemoved verifies the former export path no longer resolves —
+// private keys must not be retrievable through any endpoint.
+func TestExportPathRemoved(t *testing.T) {
 	b, _ := getBackend(t)
 	req := logical.TestRequest(t, logical.ReadOperation, "export/accounts/ethereum/0xf809410b0d6f047c603deb311979cd413e025a84")
-	sm := newStorageMock()
-	sm.switches[1] = 1 // Get returns nil
-	req.Storage = sm
-	_, err := b.HandleRequest(context.Background(), req)
-	assert.Equal("Account does not exist", err.Error())
+	resp, err := b.HandleRequest(context.Background(), req)
+	if err == nil && resp != nil && !resp.IsError() {
+		t.Fatalf("expected export path to be unsupported, got success: %#v", resp.Data)
+	}
 }
 
 // TestSignNonexistentAccount verifies "does not exist" is returned when storage has no entry.

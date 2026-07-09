@@ -20,7 +20,7 @@ The flat `accounts/{address}` path layout has been removed. All paths now requir
 | `accounts/` | `accounts/{chain}/` |
 | `accounts/{address}` | `accounts/{chain}/{address}` |
 | `accounts/{address}/sign` | `accounts/{chain}/{address}/sign` |
-| `export/accounts/{address}` | `export/accounts/{chain}/{address}` |
+| `export/accounts/{address}` | *removed — private keys are not exportable* |
 
 Existing stored accounts are not migrated. Clients must re-key any accounts they want to carry over.
 
@@ -101,7 +101,8 @@ Per-account subtree:
 | GET    | `/signer/accounts/{chain}/{address}` | Read an account (chain + address; no private key) |
 | DELETE | `/signer/accounts/{chain}/{address}` | Delete an account |
 | POST   | `/signer/accounts/{chain}/{address}/sign` | Sign a transaction |
-| GET    | `/signer/export/accounts/{chain}/{address}` | Export an account including the private key |
+
+There is no export endpoint: like an HSM, private keys never leave the plugin. Keys can be generated or imported, but only used for signing.
 
 HD derivation subtree (one master seed, signs by BIP-32 path — see [HD Derivation API](#hd-derivation-api-hd)):
 
@@ -268,14 +269,6 @@ bao list signer/accounts/ethereum
 bao read signer/accounts/ethereum/0xd5bcc62d9b1087a5cfec116c24d6187dd40fdf8a
 ```
 
-### Export Account
-
-Returns the private key. Restrict via policies.
-
-```bash
-bao read signer/export/accounts/ethereum/0xd5bcc62d9b1087a5cfec116c24d6187dd40fdf8a
-```
-
 ### Delete Account
 
 ```bash
@@ -375,6 +368,7 @@ bao write signer/accounts/tron/T.../sign rawDataHex="0a02..."
 
 ## Security
 
+- **No key export (HSM-like)**: there is no endpoint that returns a private key or the master seed. Keys enter the plugin (generated or imported) and are only ever used to sign; the former `export/accounts/*` path has been removed.
 - **Seal-wrapped storage**: the `accounts/` subtree and the `hd/seed` storage key are configured for seal wrapping, providing encryption at rest via OpenBao's seal mechanism.
 - **Private keys are zeroed** in memory immediately after signing. Keys derived from the HD seed live only for the duration of a single sign call.
 - **The HD master seed is write-once** — there is no read endpoint, and re-initializing over an existing seed is rejected. Explicitly `DELETE signer/hd/seed` to replace it.
@@ -386,11 +380,6 @@ bao write signer/accounts/tron/T.../sign rawDataHex="0a02..."
 # Per-account subtree — hot and funding wallets
 path "signer/accounts/*" {
   capabilities = ["list", "read", "create", "update"]
-}
-
-# Exporting a private key is admin-only
-path "signer/export/accounts/*" {
-  capabilities = ["read"]
 }
 
 # HD subtree — per-derivation workloads
